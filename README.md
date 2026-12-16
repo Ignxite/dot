@@ -28,7 +28,10 @@ Everything is editable in place: look for the **✎ Edit** buttons.
 
 ## Setup (2 minutes)
 1. **Open** https://ignxite.github.io/dot/
-2. **Free AI key:** Settings → AI. Google Gemini (https://aistudio.google.com/apikey) has a generous free tier. Groq, OpenRouter (`:free` models) and GitHub Models also work. Add more than one: if one fails, the next takes over automatically.
+2. **AI key:** Settings → AI. Add one or more; Dot tries them top to bottom and falls back automatically.
+   - **Claude** (best quality, paid API credits): https://console.anthropic.com/settings/keys. API usage is billed separately from a claude.ai subscription (Max, Ultra and Team plans include monthly API credits you can claim in claude.ai → Settings → Billing).
+   - **Free:** Google Gemini (https://aistudio.google.com/apikey), Groq, OpenRouter (`:free` models), GitHub Models.
+   - If a provider retires a model, Dot switches to a current one automatically.
 3. **Private GitHub sync (optional, recommended)**
    - Create a **private** repo, e.g. `life-log`.
    - Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) → *Only select repositories* → `life-log` → *Contents: Read and write*.
