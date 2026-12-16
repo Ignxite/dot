@@ -1,5 +1,5 @@
 import { $, esc, toast } from './util.js';
-import { onStatus, syncPending } from './store.js';
+import { onStatus, syncPending, pull } from './store.js';
 import { startBg } from './bg.js';
 import { applyLook } from './look.js';
 import * as tonight from './views/today.js';
@@ -68,8 +68,8 @@ function dock() {
 
 function syncBadge() {
   const b = $('#sync');
-  const text = { local: 'on this device', synced: 'synced', syncing: 'saving…', offline: 'offline · queued' };
-  onStatus((s) => { b.dataset.state = s.state; $('.sync-text', b).textContent = text[s.state]; b.title = s.detail || 'Sync status'; });
+  const text = { local: 'on this device', synced: 'live', syncing: 'saving…', offline: 'offline · queued' };
+  onStatus((s) => { b.dataset.state = s.state; $('.sync-text', b).textContent = text[s.state]; b.title = s.detail || (s.at ? `Synced with GitHub at ${new Date(s.at).toLocaleTimeString()}` : 'Sync status'); });
   b.addEventListener('click', () => ctx.go('settings'));
 }
 
@@ -79,6 +79,21 @@ addEventListener('keydown', (e) => {
   if (n >= 1 && n <= VIEWS.length) { e.preventDefault(); ctx.go(VIEWS[n - 1][0]); }
 });
 addEventListener('hashchange', () => route());
+// Live sync: check the repo every 20 s while visible, and right away when you come back to the app.
+const typingInView = () => { const a = document.activeElement; return a && $('#view').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
+let staleView = false;
+document.addEventListener('dot:remote', () => {
+  if (location.hash === '#welcome') return;
+  if (typingInView()) { staleView = true; return; } // never yank the screen while you're typing
+  ctx.refresh(); toast('↻ Updated from your other device');
+});
+document.addEventListener('focusout', () => setTimeout(() => { if (staleView && !typingInView()) { staleView = false; ctx.refresh(); toast('↻ Updated from your other device'); } }, 150));
+let lastPull = 0;
+const tryPull = () => { if (document.hidden || Date.now() - lastPull < 4000) return; lastPull = Date.now(); pull(); };
+setInterval(tryPull, 20000);
+document.addEventListener('visibilitychange', tryPull);
+addEventListener('focus', tryPull);
+addEventListener('pageshow', tryPull);
 addEventListener('online', () => syncPending().then((n) => n && toast(`Back online · ${n} change${n > 1 ? 's' : ''} posted`, 'ok')));
 
 applyLook();
@@ -87,7 +102,7 @@ if (!localStorage.getItem('dot:welcomed') && !AI.ready() && !gh.configured()) hi
 syncBadge();
 startBg($('#bg'));
 route();
-syncPending();
+syncPending().then(() => setTimeout(tryPull, 1500));
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

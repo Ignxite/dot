@@ -1,5 +1,5 @@
 // Network-first: always get the newest app, fall back to the cached copy when offline.
-const C = 'dot-v3';
+const C = 'dot-v4';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {

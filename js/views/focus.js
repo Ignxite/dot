@@ -75,7 +75,19 @@ function ringSVG() {
   return `<svg class="ring" viewBox="0 0 340 340" aria-hidden="true">${c}</svg>`;
 }
 
+// Keep the phone screen on while the timer runs.
+let lock = null, locking = false;
+async function wake(on) {
+  if (locking || !('wakeLock' in navigator)) return;
+  locking = true;
+  try {
+    if (on && !lock && !document.hidden) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); }
+    else if (!on && lock) { await lock.release(); lock = null; }
+  } catch {} finally { locking = false; }
+}
+
 function paint() {
+  if (S.running !== !!lock) wake(S.running);
   document.body.classList.toggle('deep', !!ui && S.running && S.phase === 'focus');
   if (!ui) return;
   ui.t.textContent = mmss(S.left);

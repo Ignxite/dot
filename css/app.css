@@ -475,3 +475,48 @@ html, body { overflow-x: hidden; }
   .head { margin-bottom: 18px; }
 }
 @media (max-width: 600px) { .len { gap: 4px; flex-wrap: nowrap; } .len .chip { min-width: 0; padding: 5px 10px; } }
+
+/* ── phones: safe areas, touch, no input zoom ── */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+.topbar { padding-top: env(safe-area-inset-top); height: calc(56px + env(safe-area-inset-top)); }
+.view { padding-top: calc(84px + env(safe-area-inset-top)); padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+.dock { bottom: calc(18px + env(safe-area-inset-bottom)); }
+.toasts { top: calc(64px + env(safe-area-inset-top)); }
+@media (hover: none) {
+  .btn, .chip, .seg button { min-height: 38px; }
+  .check { width: 28px; height: 28px; flex-basis: 28px; }
+  .rdot { width: 22px; height: 22px; }
+  .rating { gap: 9px; }
+  .habit .kbd, .kbd { display: none; }
+  body.deep .dock, body.deep .topbar { opacity: .35; }
+}
+@media (max-width: 600px) {
+  input, textarea, select, .habit .gave { font-size: 16px !important; } /* iOS zooms into smaller fields */
+  .view { padding-top: calc(70px + env(safe-area-inset-top)); padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  .dock { bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .toasts { left: 12px; right: 12px; align-items: stretch; }
+  .toast { max-width: none; }
+  .hedit-inline { grid-template-columns: 1fr 84px 56px; }
+  .hedit-inline > .row { grid-column: 1 / -1; justify-content: flex-end; }
+  .hbar { grid-template-columns: 110px 1fr 40px; font-size: 13px; }
+  .report { padding: 22px 18px; border-radius: 18px; }
+  .report h2 { font-size: 34px; }
+  .scorebox { text-align: left; }
+  .head { align-items: flex-start; }
+  .actions { flex-wrap: wrap; }
+  .actions .btn.primary { flex: 1; }
+  .modes { grid-template-columns: 1fr 1fr; }
+  .mode { min-height: 116px; padding: 14px; }
+  .msg { max-width: 92%; }
+  .chat { max-height: 52vh; }
+  .ladder > div { grid-template-columns: 74px 1fr; }
+  .prov .row { justify-content: flex-end; }
+  .series { grid-template-columns: 1fr 80px 56px; }
+  .series svg.chart { width: 80px !important; }
+  .event .num { font-size: 26px; min-width: 40px; }
+  .wstep { grid-template-columns: 40px 1fr; }
+}
+/* top bar: fade content out underneath it */
+.topbar::before { content: ''; position: absolute; inset: 0 0 -18px 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--bg) 55%, color-mix(in srgb, var(--bg) 0%, transparent)); }
+@media print { .topbar::before { display: none; } }

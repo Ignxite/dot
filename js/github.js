@@ -28,8 +28,8 @@ async function req(path, opts = {}) {
   return r.status === 204 ? {} : r.json();
 }
 
-export async function getFile(path) {
-  const j = await req(`/repos/${repo()}/contents/${path}`);
+export async function getFile(path, ref) {
+  const j = await req(`/repos/${repo()}/contents/${path}${ref ? `?ref=${ref}` : ''}`);
   if (!j || Array.isArray(j)) return null;
   return { data: JSON.parse(dec(j.content)), sha: j.sha };
 }
@@ -40,7 +40,18 @@ export async function putFile(path, data, message, sha) {
     body: JSON.stringify({ message, content: enc(JSON.stringify(data, null, 2) + '\n'), ...(sha ? { sha } : {}) }),
   });
   if (!j) { const e = new Error(`GitHub: repo ${repo()} not found or token can't write to it`); e.status = 404; throw e; }
-  return j.content.sha;
+  return { sha: j.content.sha, commit: j.commit?.sha };
+}
+
+// Latest commit on the default branch — a cheap "did anything change?" check.
+export async function headSha() {
+  try { const j = await req(`/repos/${repo()}/commits?per_page=1`); return j?.[0]?.sha || null; }
+  catch (e) { if (e.status === 409) return null; throw e; } // empty repo
+}
+// Which files changed between two commits.
+export async function changed(base, head) {
+  const j = await req(`/repos/${repo()}/compare/${base}...${head}`);
+  return j ? (j.files || []).map((f) => f.filename) : null;
 }
 
 export async function test() {

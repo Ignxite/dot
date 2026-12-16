@@ -33,7 +33,15 @@ Everything is editable in place: look for the **✎ Edit** buttons.
    - Create a **private** repo, e.g. `life-log`.
    - Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) → *Only select repositories* → `life-log` → *Contents: Read and write*.
    - Paste both in Settings → GitHub. Every save becomes a commit, so turn on **Include private contributions** in your GitHub profile to see them as green squares.
-4. **Make it an app:** Safari → *File → Add to Dock*. Chrome / Edge → the install icon in the address bar. It runs in its own window, on Mac or Windows.
+4. **Make it an app**
+   - Mac Safari: *File → Add to Dock*. Chrome / Edge: the install icon in the address bar.
+   - iPhone (Safari or Chrome): *Share → Add to Home Screen*.
+   - Android (Chrome): *⋮ → Install app*.
+
+## Phone + laptop, one copy of your data
+All your devices read and write the **same private repo**. Dot checks for changes every 20 seconds and whenever you open it, so what you log on your phone shows up on your laptop. If two devices edit the same day, a **3-way merge** keeps both sets of edits instead of overwriting one. Offline? Changes wait in a queue and post when you're back.
+
+To add a device: **Settings → Your devices → Copy setup code** on a device that's set up, then paste it on the new one (on the welcome screen or in Settings). The code holds your token and keys, so only paste it on your own devices.
 
 Keys and tokens are stored **only in your browser**. They are never sent anywhere except the provider you chose.
 

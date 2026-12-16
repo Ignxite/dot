@@ -112,6 +112,7 @@ export async function render(el, ctx) {
     </div>
   </div>`;
   bindTips(el);
+  requestAnimationFrame(() => { const y = el.querySelector('.year'); if (y) y.scrollLeft = y.scrollWidth; });
   el.addEventListener('change', (ev) => {
     const r = ev.target.closest('[data-k]'); if (!r || !ev.target.hasAttribute('data-rename')) return;
     const nk = ev.target.value.trim(), ok = r.dataset.k;

@@ -22,5 +22,26 @@
       "sizes": "any",
       "type": "image/svg+xml"
     }
+  ],
+  "id": "./",
+  "description": "Plan your studies, focus deeply, and look back on every day. Synced to your own private GitHub repo.",
+  "orientation": "any",
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "Tonight",
+      "url": "./#today"
+    },
+    {
+      "name": "Focus",
+      "url": "./#focus"
+    },
+    {
+      "name": "Plan",
+      "url": "./#plan"
+    }
   ]
 }

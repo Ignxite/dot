@@ -3,7 +3,9 @@ import { getLook } from './look.js';
 
 export function startBg(canvas) {
   const ctx = canvas.getContext('2d');
-  const G = 26;
+  const touch = matchMedia('(hover: none)').matches;
+  const G = touch ? 30 : 26;
+  const FRAME = touch ? 50 : 33; // ~20 fps on phones to save battery
   let w = 0, h = 0, mx = -1e4, my = -1e4, tx = -1e4, ty = -1e4, last = 0, colors = {}, enabled = true, boost = 0;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -22,6 +24,7 @@ export function startBg(canvas) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
   addEventListener('resize', size);
+  addEventListener('pointerup', () => { if (touch) setTimeout(() => { tx = ty = -1e4; }, 600); });
   addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; if (mx < -1e3) { mx = tx; my = ty; } });
   document.addEventListener('pointerleave', () => { tx = ty = -1e4; });
   document.addEventListener('look', readColors);
@@ -30,7 +33,7 @@ export function startBg(canvas) {
 
   function frame(t) {
     requestAnimationFrame(frame);
-    if (!enabled || document.hidden || t - last < 33) return;
+    if (!enabled || document.hidden || t - last < FRAME) return;
     last = t;
     mx += (tx - mx) * 0.14; my += (ty - my) * 0.14;
     boost *= 0.95;

@@ -3,7 +3,7 @@ import { $, esc, toast, uid, busy } from '../util.js';
 import * as D from '../data.js';
 import * as AI from '../ai.js';
 import * as gh from '../github.js';
-import { secrets } from '../secrets.js';
+import { secrets, setupCode, applySetup } from '../secrets.js';
 import { syncPending, pendingCount, exportAll, forget } from '../store.js';
 import { ACCENTS, getLook, setLook } from '../look.js';
 
@@ -29,6 +29,19 @@ export async function render(el, ctx) {
       <label class="field"><span class="label">Token</span><input id="gh-token" type="password" value="${esc(secrets.get('ghToken'))}" placeholder="github_pat_…" autocomplete="off"></label>
     </div>
     <div class="row wrap"><button class="btn primary" data-action="gh-save">Save &amp; test</button><button class="btn" data-action="sync">Sync now${pendingCount() ? ` (${pendingCount()} waiting)` : ''}</button><span id="gh-out" class="small"></span></div>
+  </section>
+
+  <section class="card set-sec">
+    <h3>Your devices · phone + laptop</h3>
+    <p>All your devices share the same private repo, so there's one copy of your data. Dot checks for changes every 20 seconds and whenever you open it, and merges edits made on two devices instead of overwriting them.</p>
+    <ol class="steps-list">
+      <li>On a device that's already set up, press <b>Copy setup code</b>. It holds your repo, token and AI keys, so never share it with anyone.</li>
+      <li>On the new device, open Dot, paste the code below (or on the welcome screen), and press <b>Link</b>. On a Mac and iPhone with the same Apple ID, you can copy on one and paste on the other.</li>
+      <li>Add Dot to the home screen. iPhone (Safari or Chrome): Share → <b>Add to Home Screen</b>. Android Chrome: ⋮ → <b>Install app</b>.</li>
+    </ol>
+    <div class="spacer"></div>
+    <div class="row wrap"><button class="btn" data-action="copy-code" ${secrets.get('ghToken') || AI.ready() ? '' : 'disabled'}>Copy setup code</button></div>
+    <div class="row" style="margin-top:10px"><input id="code-in" class="grow" placeholder="Paste a setup code (DOT1.…)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary sm" data-action="link">Link</button></div>
   </section>
 
   <section class="card set-sec">
@@ -105,6 +118,16 @@ export async function render(el, ctx) {
     const b = ev.target.closest('[data-action]'); if (!b) return;
     const a = b.dataset.action, pid = b.closest('[data-p]')?.dataset.p;
 
+    if (a === 'copy-code') {
+      try { await navigator.clipboard.writeText(setupCode()); toast('Setup code copied. Paste it on your other device.', 'ok'); }
+      catch { prompt('Copy this setup code:', setupCode()); }
+      return;
+    }
+    if (a === 'link') {
+      try { const n = applySetup($('#code-in', el).value); toast(`Linked: ${n} settings imported. Loading your data…`, 'ok'); localStorage.setItem('dot:welcomed', '1'); forget(); setTimeout(() => { location.hash = 'today'; location.reload(); }, 700); }
+      catch (e) { toast(e.message, 'err'); }
+      return;
+    }
     if (a === 'gh-save') {
       secrets.set('ghRepo', $('#gh-repo', el).value); secrets.set('ghToken', $('#gh-token', el).value);
       busy(b, true);
