@@ -153,8 +153,11 @@ export async function render(el, ctx) {
       busy(b, true);
       const p = AI.PROVIDERS.find((x) => x.id === pid);
       try {
-        const r = await AI.chat([{ role: 'user', content: 'Reply with exactly: ready' }], { only: pid, maxTokens: 10, temperature: 0 });
-        out('#ai-out', `${p.name} · ${esc(AI.modelOf(pid))} answered: “${esc(r.slice(0, 40))}” ✓`, true);
+        const before = AI.modelOf(pid);
+        const r = await AI.chat([{ role: 'user', content: 'Reply with exactly: ready' }], { only: pid, maxTokens: 50, temperature: 0 });
+        const switched = AI.modelOf(pid) !== before;
+        out('#ai-out', `${switched ? `Old model was retired, so Dot switched to <b>${esc(AI.modelOf(pid))}</b>. ` : ''}${p.name} · ${esc(AI.modelOf(pid))} answered: “${esc(r.slice(0, 40))}” ✓`, true);
+        if (switched) { const i = b.closest('[data-p]').querySelector('[data-k=model]'); if (i) i.value = AI.modelOf(pid); }
       } catch (e) { out('#ai-out', esc(e.message), false); }
       busy(b, false);
     } else if (a === 'h-add') {

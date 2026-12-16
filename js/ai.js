@@ -2,7 +2,7 @@
 import { secrets } from './secrets.js';
 
 export const PROVIDERS = [
-  { id: 'gemini', name: 'Google Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash', keyUrl: 'https://aistudio.google.com/apikey', note: 'Most generous free tier' },
+  { id: 'gemini', name: 'Google Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-flash-latest', keyUrl: 'https://aistudio.google.com/apikey', note: 'Most generous free tier' },
   { id: 'groq', name: 'Groq', base: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', keyUrl: 'https://console.groq.com/keys', note: 'Very fast' },
   { id: 'openrouter', name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free', keyUrl: 'https://openrouter.ai/settings/keys', note: 'Many free models (":free")' },
   { id: 'github', name: 'GitHub Models', base: 'https://models.github.ai/inference', model: 'openai/gpt-4.1-mini', keyUrl: 'https://github.com/settings/personal-access-tokens/new', note: 'Token with "Models: read"' },
@@ -17,17 +17,43 @@ export function order() {
 export const setOrder = (ids) => secrets.set('ai:order', ids.join(','));
 export const ready = () => order().some((id) => keyOf(id));
 export let lastProvider = '';
+export let lastSwitch = '';
+
+// Providers retire model names every few months. When that happens we look at the provider's
+// current list and pick the best general-purpose model automatically.
+const retired = (e) => e.status === 404 || (e.status === 400 && /model/i.test(e.raw || '') && /(not (found|exist|supported|available)|no longer|deprecat|decommission|invalid)/i.test(e.raw || ''));
+const ver = (id) => (id.match(/\d+(\.\d+)?/g) || ['0']).map(Number);
+const newer = (a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0); } return 0; };
+const AVOID = /(embed|tts|audio|image|vision-only|whisper|guard|moderation|realtime|live|transcri|speech|rerank|lite|nano|thinking|exp|-\d{4}$)/i;
+export function pickModel(id, ids) {
+  const ok = ids.filter((m) => !AVOID.test(m));
+  const prefer = {
+    gemini: [/flash-latest$/, /^gemini-[\d.]+-flash$/, /flash/],
+    groq: [/versatile/, /gpt-oss-120b/, /70b|120b/],
+    openrouter: [/:free$/],
+    github: [/gpt-[\d.]+-mini$/, /mini/],
+  }[id] || [/.*/];
+  for (const re of prefer) {
+    let c = ok.filter((m) => re.test(m));
+    if (id === 'openrouter') c = c.filter((m) => /(70b|120b|405b|large|pro|qwen3|deepseek|gpt-oss)/i.test(m)).concat(c);
+    const stable = c.filter((m) => !/preview/i.test(m));
+    const pool = stable.length ? stable : c;
+    if (pool.length) return [...pool].sort(newer)[0];
+  }
+  return null;
+}
 
 async function call(p, messages, { temperature, maxTokens }) {
   const h = { 'Content-Type': 'application/json', Authorization: `Bearer ${keyOf(p.id)}` };
   if (p.id === 'openrouter') { h['HTTP-Referer'] = location.origin; h['X-Title'] = 'Dot'; }
   const r = await fetch(`${p.base}/chat/completions`, {
     method: 'POST', headers: h,
-    body: JSON.stringify({ model: modelOf(p.id), messages, temperature, max_tokens: maxTokens }),
+    // Thinking models (e.g. Gemini) spend hidden tokens before replying, so give them room.
+    body: JSON.stringify({ model: modelOf(p.id), messages, temperature, max_tokens: p.id === 'gemini' ? Math.max(maxTokens * 4, 4096) : maxTokens }),
   });
   if (!r.ok) {
     let m = r.statusText; try { const j = await r.json(); m = j.error?.message || j[0]?.error?.message || m; } catch {}
-    throw new Error(`${r.status} ${String(m).slice(0, 120)}`);
+    const e = new Error(`${r.status} ${String(m).slice(0, 160)}`); e.status = r.status; e.raw = String(m); throw e;
   }
   const j = await r.json();
   const text = j.choices?.[0]?.message?.content;
@@ -42,7 +68,17 @@ export async function chat(messages, { json = false, temperature = 0.7, maxToken
     const p = PROVIDERS.find((x) => x.id === id);
     if (!keyOf(id)) continue;
     try {
-      const text = await call(p, messages, { temperature, maxTokens });
+      let text;
+      try { text = await call(p, messages, { temperature, maxTokens }); }
+      catch (e) {
+        if (!retired(e)) throw e;
+        const fresh = pickModel(id, await listModels(id).catch(() => []));
+        if (!fresh || fresh === modelOf(id)) throw e;
+        const old = modelOf(id);
+        secrets.set(`ai:${id}:model`, fresh);
+        lastSwitch = `${p.name}: ${old} was retired, switched to ${fresh}`;
+        text = await call(p, messages, { temperature, maxTokens });
+      }
       lastProvider = p.name;
       return json ? parseJSON(text) : text.trim();
     } catch (e) { errors.push(`${p.name}: ${e.message}`); }
