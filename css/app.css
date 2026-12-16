@@ -455,3 +455,23 @@ body.deep .dimmable:hover { opacity: 1; filter: none; }
 .big .dotp { width: .15em; height: .15em; margin: 0 .07em; }
 .habit .kbd { opacity: 0; transition: opacity .2s; }
 .habit:hover .kbd { opacity: 1; }
+.len { margin: 2px 0 10px; gap: 6px; }
+.len .chip { min-width: 40px; justify-content: center; font-family: var(--f-mono); font-size: 12px; }
+/* ── small screens ── */
+.grid2 > *, .grid3 > *, .grid4 > * { min-width: 0; }
+html, body { overflow-x: hidden; }
+@media (max-width: 600px) {
+  .view { padding: 72px 14px 120px; }
+  .card { padding: 16px; border-radius: 16px; }
+  .topbar { padding: 0 14px; }
+  .dock { bottom: 10px; gap: 0; padding: 5px; border-radius: 20px; max-width: calc(100vw - 16px); }
+  .dock a { width: 38px; height: 40px; border-radius: 12px; }
+  .dock a svg { width: 19px; height: 19px; }
+  .dock .sep { margin: 8px 2px; }
+  .dock a:hover, .dock a:has(+ a:hover), .dock a:hover + a { transform: none; }
+  .stats-line { flex-wrap: wrap; gap: 6px 14px; }
+  .hrow { grid-template-columns: 1fr 44px 40px; }
+  .hrow .hdots { display: none; }
+  .head { margin-bottom: 18px; }
+}
+@media (max-width: 600px) { .len { gap: 4px; flex-wrap: nowrap; } .len .chip { min-width: 0; padding: 5px 10px; } }

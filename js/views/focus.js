@@ -1,5 +1,6 @@
 // FOCUS — timer + breaks, honest attention tracking, real resources, and a quiz at the end.
-import { $, esc, today, addDays, uid, toast, clamp, chime, dots, pad2, busy, editBtn } from '../util.js';
+import { $, esc, today, addDays, uid, toast, clamp, chime, dots, pad2, busy, editBtn, debounce } from '../util.js';
+const saveLen = debounce(() => D.saveSettings('settings: focus length'), 1500);
 import * as D from '../data.js';
 import * as AI from '../ai.js';
 
@@ -116,7 +117,12 @@ export async function render(el, ctx) {
       <div class="timer-wrap"><div class="timer-center">${ringSVG()}
         <div class="readout"><div class="t" id="t">${mmss(S.left)}</div>${S.intent && !idle ? `<div class="label p" style="max-width:220px">${esc(S.intent)}</div>` : ''}<div class="label p">${idle ? 'ready' : S.phase === 'focus' ? (S.running ? `block ${S.cycles + 1} · focus` : 'paused') : (S.running ? 'break · breathe' : 'break paused')}</div></div>
       </div></div>
-      ${idle ? `<input id="intent" class="intent" style="display:block;text-align:center" value="${esc(S.intent)}" placeholder="When this block ends, I will have…">` : ''}
+      ${idle ? `<div class="toggle-row len" role="group" aria-label="Focus length">
+        <button class="chip" data-action="len" data-d="-5" aria-label="5 minutes less">−</button>
+        ${[25, 45, 60, 90].map((m) => `<button class="chip ${st.focusMin === m ? 'on' : ''}" data-action="len" data-m="${m}">${m}</button>`).join('')}
+        <button class="chip" data-action="len" data-d="5" aria-label="5 minutes more">+</button>
+      </div>` : ''}
+      ${idle ? `<input id="intent" class="intent" style="display:block;text-align:center" value="${esc(S.intent)}" placeholder="By the end of this block, I will have…">` : ''}
       <div class="controls">
         ${idle ? '<button class="btn primary" data-action="start">Start focus</button>'
           : `<button class="btn primary" data-action="toggle">${S.running ? 'Pause' : 'Resume'}</button>
@@ -161,6 +167,10 @@ export async function render(el, ctx) {
     if (a === 't-edit') {
       if (editT) { if (S.phase === 'idle') S.total = S.left = st.focusMin * 6e4; const ok = await D.saveSettings('settings: timer'); toast(ok ? 'Timer saved' : 'Timer saved on this device', 'ok'); }
       editT = !editT; ctx.refresh();
+    } else if (a === 'len') {
+      st.focusMin = clamp(b.dataset.m ? +b.dataset.m : st.focusMin + +b.dataset.d, 5, 180);
+      S.total = S.left = st.focusMin * 6e4;
+      await ctx.refresh(); saveLen();
     } else if (a === 'noise') { toggleNoise(); ctx.refresh(); }
     else if (a === 'park') {
       const i = $('#park', el), v = i.value.trim(); if (!v) return;
